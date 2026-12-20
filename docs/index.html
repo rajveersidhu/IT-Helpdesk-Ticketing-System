@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="helpdesk-api" content="https://qlbihicpgcagzidarhcz.supabase.co/functions/v1/helpdesk-queue">
+  <meta name="description" content="An interactive demo of the IT Helpdesk ticket workflow, from intake to resolution.">
+  <title>IT Helpdesk Ticketing System · Rajveer Sidhu</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="canonical" href="https://rajveersidhu.github.io/IT-Helpdesk-Ticketing-System/">
+  <link rel="stylesheet" href="app.css">
+  <script src="helpdesk.js?v=guest-queue-1" defer></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <a href="https://rajveersidhu.github.io/#software">← Software projects</a>
+    <a href="https://github.com/rajveersidhu/IT-Helpdesk-Ticketing-System">Source on GitHub ↗</a>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>IT Helpdesk Ticketing System</h1>
+      <p>Create a request, assign it to a technician, and follow it through resolution. No account is required. Your private guest queue stays accessible from this browser for 30 days after your last change. Use fictional details in your tickets.</p>
+    </div>
+    <div class="workspace">
+      <section class="panel flow" aria-labelledby="queue-title">
+        <h2 id="queue-title">Support queue</h2>
+        <dl class="stats">
+          <div><dt>Open</dt><dd id="count-open">0</dd></div>
+          <div><dt>In progress</dt><dd id="count-progress">0</dd></div>
+          <div><dt>Resolved</dt><dd id="count-resolved">0</dd></div>
+        </dl>
+        <div class="filters">
+          <label class="label">Search tickets<input id="search" type="search" placeholder="Subject or ticket number"></label>
+          <label class="label">Status<select id="filter-status"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Resolved</option></select></label>
+          <label class="label">Priority<select id="filter-priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+        </div>
+        <p id="queue-status" class="small muted" role="status"></p>
+        <p id="connection-status" class="small muted" role="status">Connecting to the helpdesk…</p>
+        <ul id="tickets" class="records"></ul>
+        <div class="actions">
+          <button type="button" id="reload">Reload queue</button>
+          <button type="button" id="reset" disabled>Reset demo data</button>
+        </div>
+        <div id="import-panel" class="flow" hidden>
+          <p class="small muted" id="import-description">The previous demo saved tickets in this browser. Importing sends those tickets to your guest queue.</p>
+          <button type="button" id="import-tickets" aria-describedby="import-description">Import browser tickets</button>
+        </div>
+      </section>
+      <div class="flow">
+        <section id="ticket-detail" class="panel flow" aria-labelledby="detail-title" hidden>
+          <div><p class="meta" id="detail-id"></p><h2 id="detail-title" tabindex="-1">Ticket details</h2></div>
+          <p class="detail-text" id="detail-description"></p>
+          <form id="update-ticket" class="flow">
+            <label class="label">Assignee<select name="assignee"><option>Unassigned</option><option>Maya Chen</option><option>Jordan Lee</option><option>Sam Patel</option></select></label>
+            <label class="label">Ticket status<select name="status"><option>Open</option><option>In progress</option><option>Resolved</option></select></label>
+            <button class="primary" disabled>Save ticket</button>
+            <p id="update-status" class="small muted" role="status"></p>
+          </form>
+          <div><h3>Activity</h3><ol class="activity" id="activity"></ol></div>
+        </section>
+        <section class="panel flow" aria-labelledby="new-ticket-title">
+          <h2 id="new-ticket-title">New ticket</h2>
+          <form id="create-ticket" class="flow">
+            <label class="label">Subject<input name="subject" required maxlength="90" placeholder="Example: Classroom display has no signal"></label>
+            <label class="label">Description<textarea name="description" required maxlength="500" rows="3"></textarea></label>
+            <label class="label">Priority<select name="priority"><option>Low</option><option selected>Medium</option><option>High</option></select></label>
+            <button class="primary" disabled>Create ticket</button>
+            <p id="create-status" class="small muted" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
