@@ -2,3 +2,6 @@ project_id = "portfolio-helpdesk"
 
 [functions.helpdesk-queue]
 verify_jwt = false
+
+[functions.helpdesk-teams]
+verify_jwt = false

@@ -3,73 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="helpdesk-api" content="https://qlbihicpgcagzidarhcz.supabase.co/functions/v1/helpdesk-queue">
-  <meta name="description" content="An interactive demo of the IT Helpdesk ticket workflow, from intake to resolution.">
-  <title>IT Helpdesk Ticketing System · Rajveer Sidhu</title>
-  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="description" content="A shared IT helpdesk for small teams. Assign requests, track status and notes, or try a private demo without an account.">
+  <meta name="team-api" content="https://qlbihicpgcagzidarhcz.supabase.co/functions/v1/helpdesk-teams">
+  <meta name="guest-api" content="https://qlbihicpgcagzidarhcz.supabase.co/functions/v1/helpdesk-queue">
+  <title>IT Helpdesk · Team ticketing</title>
   <link rel="canonical" href="https://rajveersidhu.github.io/IT-Helpdesk-Ticketing-System/">
-  <link rel="stylesheet" href="app.css">
-  <script src="helpdesk.js?v=guest-queue-1" defer></script>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="desk.css">
+  <script type="module" src="desk.mjs"></script>
 </head>
 <body>
-  <header><div class="wrap">
-    <a href="https://rajveersidhu.github.io/#software">← Software projects</a>
-    <a href="https://github.com/rajveersidhu/IT-Helpdesk-Ticketing-System">Source on GitHub ↗</a>
-  </div></header>
-  <main class="wrap">
-    <div class="intro">
-      <h1>IT Helpdesk Ticketing System</h1>
-      <p>Create a request, assign it to a technician, and follow it through resolution. No account is required. Your private guest queue stays accessible from this browser for 30 days after your last change. Use fictional details in your tickets.</p>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header class="page top">
+    <a class="identity" href="./">IT Helpdesk</a>
+    <div class="actions header-actions">
+      <a href="https://rajveersidhu.github.io/#software">Software projects</a>
+      <button id="account-action" type="button">Staff sign-in</button>
     </div>
-    <div class="workspace">
-      <section class="panel flow" aria-labelledby="queue-title">
-        <h2 id="queue-title">Support queue</h2>
-        <dl class="stats">
-          <div><dt>Open</dt><dd id="count-open">0</dd></div>
-          <div><dt>In progress</dt><dd id="count-progress">0</dd></div>
-          <div><dt>Resolved</dt><dd id="count-resolved">0</dd></div>
-        </dl>
-        <div class="filters">
-          <label class="label">Search tickets<input id="search" type="search" placeholder="Subject or ticket number"></label>
-          <label class="label">Status<select id="filter-status"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Resolved</option></select></label>
-          <label class="label">Priority<select id="filter-priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></label>
-        </div>
-        <p id="queue-status" class="small muted" role="status"></p>
-        <p id="connection-status" class="small muted" role="status">Connecting to the helpdesk…</p>
-        <ul id="tickets" class="records"></ul>
+  </header>
+  <main class="page" id="workspace">
+    <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+      <div class="introduction">
+        <h1 id="welcome-title">IT Helpdesk</h1>
+        <p>Manage requests in a shared team queue. Assign work, track status, and keep a record of decisions on each ticket.</p>
         <div class="actions">
-          <button type="button" id="reload">Reload queue</button>
-          <button type="button" id="reset" disabled>Reset demo data</button>
+          <button class="primary" type="button" data-account="owner">Create a workspace</button>
+          <button type="button" data-account="staff">Join with an invitation</button>
+          <button type="button" id="guest">Try without an account</button>
         </div>
-        <div id="import-panel" class="flow" hidden>
-          <p class="small muted" id="import-description">The previous demo saved tickets in this browser. Importing sends those tickets to your guest queue.</p>
-          <button type="button" id="import-tickets" aria-describedby="import-description">Import browser tickets</button>
+      </div>
+      <p id="welcome-status" role="status"></p>
+    </section>
+    <section id="board" hidden aria-labelledby="board-title">
+      <div class="board-head">
+        <div><h1 id="board-title">Support queue</h1><p id="board-description"></p></div>
+        <div class="actions">
+          <label id="workspace-control" class="field" hidden>Workspace<select id="teams"></select></label>
+          <button id="manage" type="button" hidden>Manage access</button>
+          <button class="primary" id="new-ticket" type="button">New ticket</button>
         </div>
-      </section>
-      <div class="flow">
-        <section id="ticket-detail" class="panel flow" aria-labelledby="detail-title" hidden>
-          <div><p class="meta" id="detail-id"></p><h2 id="detail-title" tabindex="-1">Ticket details</h2></div>
-          <p class="detail-text" id="detail-description"></p>
-          <form id="update-ticket" class="flow">
-            <label class="label">Assignee<select name="assignee"><option>Unassigned</option><option>Maya Chen</option><option>Jordan Lee</option><option>Sam Patel</option></select></label>
-            <label class="label">Ticket status<select name="status"><option>Open</option><option>In progress</option><option>Resolved</option></select></label>
-            <button class="primary" disabled>Save ticket</button>
-            <p id="update-status" class="small muted" role="status"></p>
-          </form>
-          <div><h3>Activity</h3><ol class="activity" id="activity"></ol></div>
+      </div>
+      <div class="layout">
+        <section class="panel list" aria-labelledby="queue-title">
+          <div class="row"><h2 id="queue-title">Tickets</h2><button id="refresh" type="button">Refresh</button></div>
+          <div class="filters">
+            <label class="field">Search<input type="search" id="query" maxlength="120" placeholder="Subject or ticket number"></label>
+            <label class="field">Status<select id="filter-status"></select></label>
+            <label class="field">Priority<select id="filter-priority"></select></label>
+          </div>
+          <label class="check" id="mine-control" hidden><input id="mine" type="checkbox"> Assigned to me</label>
+          <p id="list-status" class="status" role="status"></p>
+          <ul id="tickets"></ul>
+          <div class="row pager"><button id="previous" type="button">Previous</button><span id="page-count"></span><button id="next" type="button">Next</button></div>
         </section>
-        <section class="panel flow" aria-labelledby="new-ticket-title">
-          <h2 id="new-ticket-title">New ticket</h2>
-          <form id="create-ticket" class="flow">
-            <label class="label">Subject<input name="subject" required maxlength="90" placeholder="Example: Classroom display has no signal"></label>
-            <label class="label">Description<textarea name="description" required maxlength="500" rows="3"></textarea></label>
-            <label class="label">Priority<select name="priority"><option>Low</option><option selected>Medium</option><option>High</option></select></label>
-            <button class="primary" disabled>Create ticket</button>
-            <p id="create-status" class="small muted" role="status"></p>
+        <section class="panel detail" aria-labelledby="detail-title">
+          <div><p id="ticket-number" class="ticket-number"></p><h2 id="detail-title" tabindex="-1">Ticket details</h2><p id="requester" class="muted"></p></div>
+          <p id="description"></p>
+          <form id="ticket-edit" class="flow" hidden>
+            <div class="fields">
+              <label class="field">Status<select name="status"></select></label>
+              <label class="field" id="edit-priority">Priority<select name="priority"></select></label>
+              <label class="field">Assignee<select name="assignee"></select></label>
+            </div>
+            <button type="submit" class="primary">Save changes</button>
+          </form>
+          <p id="detail-status" class="status" role="status"></p>
+          <div id="activity-panel" hidden><h3>Activity</h3><ol id="history"></ol></div>
+          <form id="comment" class="flow" hidden>
+            <label class="field">Internal note<textarea name="comment" rows="3" maxlength="1000" required></textarea></label>
+            <button>Add note</button>
           </form>
         </section>
       </div>
-    </div>
+      <div class="actions board-footer">
+        <button id="reset-guest" type="button" hidden>Reset guest queue</button>
+        <button id="import-guest" type="button" hidden>Import tickets from this browser</button>
+        <button id="join-more" type="button" hidden>Join another workspace</button>
+      </div>
+    </section>
   </main>
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <div class="row"><h2 id="account-title">Staff sign-in</h2><button type="button" data-close>Close</button></div>
+    <form id="account" class="flow">
+      <label class="field">Username<input name="username" maxlength="32" minlength="3" autocomplete="username" required></label>
+      <label class="field account-name">Display name<input name="name" maxlength="60" autocomplete="nickname"></label>
+      <label class="field team-name">Workspace name<input name="teamName" maxlength="80"></label>
+      <label class="field invitation">Invitation code<input name="invitation" minlength="64" maxlength="64" autocomplete="off" spellcheck="false"></label>
+      <label class="field recovery-key">Recovery key<input name="recovery" minlength="64" maxlength="64" autocomplete="off" spellcheck="false"></label>
+      <label class="field password">Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <p id="account-hint" class="muted"></p>
+      <button id="account-submit" class="primary">Sign in</button>
+      <p id="account-status" class="status" role="status"></p>
+    </form>
+    <div class="actions account-links" id="account-links">
+      <button type="button" data-account="login">Sign in</button>
+      <button type="button" data-account="owner">Create a workspace</button>
+      <button type="button" data-account="staff">Join with an invitation</button>
+      <button type="button" data-account="recover">Recover account</button>
+    </div>
+  </dialog>
+  <dialog id="recovery-dialog" aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Save your recovery key</h2>
+    <p id="recovery-result">This key resets your password. Keep it somewhere only you can access.</p>
+    <label class="field">Recovery key<input id="recovery-value" readonly></label>
+    <div class="actions"><button type="button" id="copy-recovery">Copy key</button><button type="button" class="primary" data-close>Done</button></div>
+    <p id="recovery-status" role="status"></p>
+  </dialog>
+  <dialog id="ticket-dialog" aria-labelledby="new-title">
+    <div class="row"><h2 id="new-title">New ticket</h2><button type="button" data-close>Close</button></div>
+    <form id="ticket-form" class="flow">
+      <label class="field">Subject<input name="subject" maxlength="120" required></label>
+      <label class="field" id="requester-input">Requester (optional)<input name="requester" maxlength="100"></label>
+      <label class="field">Description<textarea name="description" rows="5" maxlength="2000" required></textarea></label>
+      <label class="field">Priority<select name="priority"></select></label>
+      <button class="primary">Create ticket</button>
+      <p id="create-status" class="status" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="manage-dialog" class="manage" aria-labelledby="manage-title">
+    <div class="row"><h2 id="manage-title">Workspace access</h2><button type="button" data-close>Close</button></div>
+    <form id="invite-form" class="flow">
+      <label class="field">Invitation label<input name="label" required maxlength="60" placeholder="e.g. Weekend support"></label>
+      <button class="primary">Create one-time invitation</button>
+    </form>
+    <div id="invite-result" class="flow" hidden>
+      <label class="field">Invitation link<input id="invite-link" readonly></label>
+      <button type="button" id="copy-invite">Copy invitation</button>
+      <p class="muted">The link can be used once and expires after seven days.</p>
+    </div>
+    <p id="manage-status" class="status" role="status"></p>
+    <h3>Members</h3><ul id="members" class="access-list"></ul>
+    <h3>Invitations</h3><ul id="invites" class="access-list"></ul>
+  </dialog>
+  <footer class="page"><a href="https://github.com/rajveersidhu/IT-Helpdesk-Ticketing-System">Source code ↗</a></footer>
 </body>
 </html>
